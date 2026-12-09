@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'owner' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner')
+      );
+    }
+
+    function isUser(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validation helpers
+    function isValidUser(data) {
+      return data.uid is string &&
+             data.name is string && data.name.size() > 0 &&
+             data.email is string &&
+             data.role in ['customer', 'owner'];
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.categoryId is string &&
+             data.price is number && data.price >= 0 &&
+             data.stock is number && data.stock >= 0 &&
+             data.isAvailable is bool;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() > 0 &&
+             data.isActive is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.customerId is string &&
+             data.subtotal is number && data.subtotal >= 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.orderStatus in ['PENDING', 'PROCESSING', 'DISPATCHED', 'DELIVERED', 'CANCELLED'];
+    }
+
+    function isValidAddress(data) {
+      return data.customerId is string &&
+             data.fullName is string && data.fullName.size() > 0 &&
+             data.phone is string &&
+             data.address is string &&
+             data.city is string &&
+             data.pincode is string;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isUser(userId) || isOwner();
+      allow create: if isUser(userId) && isValidUser(request.resource.data) &&
+                       // Prevent self-granting owner role unless verified
+                       (request.resource.data.role == 'customer' || isOwner());
+      allow update: if isUser(userId) && isValidUser(request.resource.data) &&
+                       // Prevent role escalation
+                       (request.resource.data.role == resource.data.role || isOwner());
+      allow delete: if isOwner();
+    }
+
+    // Products Collection
+    match /products/{productId} {
+      // Customers can read available products; owners can read all
+      allow read: if (resource.data.isAvailable == true) || isOwner();
+      // Only authorized owner can create, update, delete products
+      allow create: if isOwner() && isValidProduct(request.resource.data);
+      allow update: if isOwner() && isValidProduct(request.resource.data);
+      allow delete: if isOwner();
+    }
+
+    // Categories Collection
+    match /categories/{categoryId} {
+      // Active categories are public or readable by authenticated users
+      allow read: if (resource.data.isActive == true) || isOwner();
+      allow create, update, delete: if isOwner() && isValidCategory(request.resource.data);
+    }
+
+    // Orders Collection
+    match /orders/{orderId} {
+      // Customers can access only their own orders; owner can read all
+      allow read: if (isAuthenticated() && resource.data.customerId == request.auth.uid) || isOwner();
+      allow create: if isAuthenticated() &&
+                       request.resource.data.customerId == request.auth.uid &&
+                       isValidOrder(request.resource.data);
+      // Owner can update any order status; customer can cancel their own pending order
+      allow update: if isOwner() ||
+                       (isAuthenticated() && resource.data.customerId == request.auth.uid &&
+                        resource.data.orderStatus == 'PENDING' &&
+                        request.resource.data.orderStatus in ['PENDING', 'CANCELLED']);
+      allow delete: if isOwner();
+    }
+
+    // Addresses Collection
+    match /addresses/{addressId} {
+      allow read: if (isAuthenticated() && resource.data.customerId == request.auth.uid) || isOwner();
+      allow create: if isAuthenticated() &&
+                       request.resource.data.customerId == request.auth.uid &&
+                       isValidAddress(request.resource.data);
+      allow update: if (isAuthenticated() && resource.data.customerId == request.auth.uid) || isOwner();
+      allow delete: if (isAuthenticated() && resource.data.customerId == request.auth.uid) || isOwner();
+    }
+  }
+}

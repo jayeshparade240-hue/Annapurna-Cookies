@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile for healthcare facility, practitioner, or administrator",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Full name or Clinic name" },
+        "email": { "type": "string", "format": "email", "description": "Contact email" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "role": { "type": "string", "enum": ["customer", "owner"], "description": "Access role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Surgical or medical supply product catalog item",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "description": "Product document ID" },
+        "name": { "type": "string", "description": "Product title" },
+        "description": { "type": "string", "description": "Clinical description" },
+        "categoryId": { "type": "string", "description": "Category identifier" },
+        "price": { "type": "number", "description": "Base price in INR" },
+        "imageUrl": { "type": "string", "description": "Product image URL" },
+        "stock": { "type": "number", "description": "Inventory stock quantity" },
+        "isAvailable": { "type": "boolean", "description": "Whether item is available for customer ordering" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp" }
+      },
+      "required": ["name", "categoryId", "price", "stock", "isAvailable"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Medical supply classification category",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "description": "Category document ID" },
+        "name": { "type": "string", "description": "Category display name" },
+        "imageUrl": { "type": "string", "description": "Category visual asset" },
+        "isActive": { "type": "boolean", "description": "Whether category is active" }
+      },
+      "required": ["name", "isActive"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer surgical procurement order",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "description": "Unique order reference" },
+        "customerId": { "type": "string", "description": "Auth UID of the customer" },
+        "products": { "type": "array", "description": "List of ordered items with quantities and prices" },
+        "deliveryAddress": { "type": "string", "description": "Formatted delivery destination" },
+        "subtotal": { "type": "number", "description": "Items subtotal in INR" },
+        "deliveryCharge": { "type": "number", "description": "Delivery fee" },
+        "totalAmount": { "type": "number", "description": "Total payable amount including taxes" },
+        "paymentMethod": { "type": "string", "description": "Selected payment channel" },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "PAID", "FAILED"], "description": "Payment state" },
+        "orderStatus": { "type": "string", "enum": ["PENDING", "PROCESSING", "DISPATCHED", "DELIVERED", "CANCELLED"], "description": "Consignment fulfillment state" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Order placement timestamp" }
+      },
+      "required": ["customerId", "products", "subtotal", "totalAmount", "orderStatus"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Saved customer or clinic delivery address",
+      "type": "object",
+      "properties": {
+        "addressId": { "type": "string", "description": "Address identifier" },
+        "customerId": { "type": "string", "description": "Customer UID" },
+        "fullName": { "type": "string", "description": "Recipient or Doctor name" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "address": { "type": "string", "description": "Street address and clinic location" },
+        "city": { "type": "string", "description": "City name" },
+        "pincode": { "type": "string", "description": "Postal pincode" }
+      },
+      "required": ["customerId", "fullName", "phone", "address", "city", "pincode"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and account settings"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Surgical supplies catalog collection"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Medical product categories"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer purchase orders"
+    },
+    "/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/Address" },
+      "description": "Customer delivery addresses"
+    }
+  }
+}

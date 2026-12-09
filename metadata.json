@@ -1,0 +1,6 @@
+{
+  "name": "Annapurna Cookies",
+  "description": "Luxury artisan bakery storefront for Annapurna Cookies with freshly baked cookies, gift collections, step checkout, and real-time order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
